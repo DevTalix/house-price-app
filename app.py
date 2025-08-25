@@ -24,7 +24,7 @@ else:
 # Streamlit UI
 st.set_page_config(page_title="House Price Predictor", layout="centered")
 
-st.title("🏡 House Price Prediction App")
+st.title("🏡 Tendo's Price Prediction App")
 st.write("Enter house details below to estimate its price.")
 
 # Input field
