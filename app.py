@@ -1,36 +1,45 @@
 import streamlit as st
-import numpy as np
-import joblib
-import os
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn import datasets
+from sklearn.cluster import KMeans
 
-# Load model if exists
-MODEL_FILE = "house_price_model.pkl"
+# Set page title
+st.set_page_config(page_title="Tendo's Iris Clustering App", layout="centered")
+st.title("🌸 Tendo's Iris Clustering App")
+st.write("Interactive K-Means clustering on the Iris dataset.")
 
-# Train a simple model if not available
-if not os.path.exists(MODEL_FILE):
-    from sklearn.linear_model import LinearRegression
+# Load Iris dataset
+iris = datasets.load_iris()
+X = iris.data
+feature_names = iris.feature_names
 
-    # Dummy training data (size in sq ft vs price)
-    X = np.array([[1000], [1500], [2000], [2500], [3000]])
-    y = np.array([200000, 250000, 300000, 350000, 400000])
+# Sidebar: select number of clusters
+k = st.sidebar.slider("Select number of clusters (K)", min_value=2, max_value=5, value=3)
 
-    model = LinearRegression()
-    model.fit(X, y)
+# Fit K-Means
+kmeans = KMeans(n_clusters=k, random_state=42, n_init=10)
+labels = kmeans.fit_predict(X)
 
-    joblib.dump(model, MODEL_FILE)
-else:
-    model = joblib.load(MODEL_FILE)
+# Convert to DataFrame
+df = pd.DataFrame(X, columns=feature_names)
+df["Cluster"] = labels
+df["Actual Species"] = iris.target
 
-# Streamlit UI
-st.set_page_config(page_title="House Price Predictor", layout="centered")
+# Display first few rows
+st.subheader("Clustered Data Sample")
+st.dataframe(df.head(10))
 
-st.title("🏡 Tendo's Price Prediction App")
-st.write("Enter house details below to estimate its price.")
+# Plot clusters (first two features for simplicity)
+st.subheader("Cluster Visualization")
+fig, ax = plt.subplots()
+scatter = ax.scatter(X[:, 0], X[:, 1], c=labels, cmap="viridis", marker="o")
+ax.set_xlabel(feature_names[0])
+ax.set_ylabel(feature_names[1])
+ax.set_title(f"K-Means Clustering (K={k})")
+st.pyplot(fig)
 
-# Input field
-size = st.number_input("Enter house size (in square feet):", min_value=500, max_value=10000, step=100)
-
-# Prediction button
-if st.button("Predict Price"):
-    prediction = model.predict(np.array([[size]]))
-    st.success(f"Estimated House Price: **UGX{prediction[0]:,.2f}**")
+# Show cluster centers
+st.subheader("Cluster Centers")
+centers = pd.DataFrame(kmeans.cluster_centers_, columns=feature_names)
+st.dataframe(centers)
